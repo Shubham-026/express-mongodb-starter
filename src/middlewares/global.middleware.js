@@ -49,9 +49,10 @@ const rejectUntrustedWrites = (req, _res, next) => {
 };
 
 const serializeError = (err, nodeEnv = NODE_ENV) => {
+  const isCastError = err.name === "CastError";
   const errorResponse = {
-    status: err.statusCode || 500,
-    message: err.message || "Something went wrong",
+    status: isCastError ? 400 : err.statusCode || 500,
+    message: isCastError ? "Invalid id" : err.message || "Something went wrong",
   };
 
   if (nodeEnv !== "production") {

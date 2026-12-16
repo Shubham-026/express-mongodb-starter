@@ -294,6 +294,12 @@ test("HTTP smoke, global validation, and access cookies", async (t) => {
         ).status,
         200,
       );
+      const invalidNotification = await request("/api/v1/notifications/abc", {
+        method: "PATCH",
+        cookie: authCookie(other),
+      });
+      assert.equal(invalidNotification.status, 400);
+      assert.equal(invalidNotification.body.message, "Invalid id");
     },
   );
 });
@@ -403,6 +409,7 @@ test("user list is admin only; user details are for the owner or an admin", asyn
     (await read(`/${new mongoose.Types.ObjectId()}`, admin)).status,
     404,
   );
+  assert.equal((await read("/abc", admin)).status, 400);
 
   // A demoted admin loses access at once.
   await UserModel.updateOne({ _id: admin._id }, { role: "user" });
@@ -427,6 +434,7 @@ test("user deletion requires the stored admin role", async () => {
 
   assert.equal((await remove(target.id, admin)).status, 204);
   assert.equal(await UserModel.exists({ _id: target._id }), null);
+  assert.equal((await remove("abc", admin)).status, 400);
 
   // A demotion applies to tokens that were issued while the user was admin.
   const adminCookie = authCookie(admin);

@@ -21,6 +21,11 @@ before(async () => {
   router.get("/conflict", () => {
     throw createError(409, "already exists");
   });
+  router.get("/cast-error", () => {
+    const err = new Error("Cast to ObjectId failed for value abc");
+    err.name = "CastError";
+    throw err;
+  });
   router.get("/boom", () => {
     throw new Error("internal failure");
   });
@@ -132,6 +137,9 @@ test("4xx errors and unknown routes are not reported", async () => {
 
   assert.equal((await request("/conflict")).status, 409);
   assert.equal((await request("/missing")).status, 404);
+  const castResponse = await request("/cast-error");
+  assert.equal(castResponse.status, 400);
+  assert.equal((await castResponse.json()).message, "Invalid id");
   assert.equal(calls, 0);
 });
 
